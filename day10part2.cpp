@@ -2,25 +2,41 @@
 #include <string>
 #include <vector>
 #include <queue>
-#include <map>
+#include <set>
 
 using namespace std;
 
 const int dx[4] = {-1, 1, 0, 0};
 const int dy[4] = {0, 0, -1, 1};
 
-int bfs_region(const vector<string>& region, const vector<pair<int, int>>& start) {
-    map<vector<pair<int, int>>, int> steps;
-    queue<vector<pair<int, int>>> q;
-    steps[start] = 0;
-    q.push(start);
-    while(!q.empty()) {
-        const auto state = q.front();
-        q.pop();
-        int s = steps.at(state);
+int dist(const vector<pair<int, int>>& state, const vector<pair<int, int>>& end) {
+    int dist = 0;
+    for(int i = 0; i < state.size(); ++i) {
+        int d = abs(state[i].first - end[i].first)
+            + abs(state[i].second - end[i].second);
+        dist = max(dist, d);
+    }
+    return dist;
+}
+
+int astar_region(const vector<string>& region, const vector<pair<int, int>>& start, const vector<pair<int, int>>& end) {
+    set<vector<pair<int, int>>> vis;
+    typedef tuple<int, vector<pair<int, int>>, int> State;
+    priority_queue<State, vector<State>, greater<State>> pq;
+    pq.push(make_tuple(dist(start, end), start, 0));
+    while(!pq.empty()) {
+        const auto [_, curr, steps] = pq.top();
+        pq.pop();
+        if(vis.count(curr)) {
+            continue;
+        }
+        vis.insert(curr);
+        if(curr == end) {
+            return steps;
+        }
         for(int i = 0; i < 4; ++i) {
-            auto next = state;
-            for(int j = 0; j < state.size(); ++j) {
+            auto next = curr;
+            for(int j = 0; j < curr.size(); ++j) {
                 int nx = next[j].first + dx[i];
                 int ny = next[j].second + dy[i];
                 bool in_bounds = 0 <= nx && nx < region.size() &&
@@ -29,16 +45,9 @@ int bfs_region(const vector<string>& region, const vector<pair<int, int>>& start
                     next[j] = make_pair(nx, ny);
                 }
             }
-            if(!steps.count(next)) {
-                steps[next] = s + 1;
-                q.push(next);
-                bool done = true;
-                for(const auto& [nx, ny] : next) {
-                    done = done && region[nx][ny] == 'S';
-                }
-                if(done) {
-                    return s + 1;
-                }
+            if(!vis.count(next)) {
+                pq.push(make_tuple(dist(next, end) + steps + 1, next, steps + 1));
+
             }
         }
     }
@@ -63,15 +72,17 @@ int main() {
 
     long long ans = 1;
     for(const auto& region : regions) {
-        vector<pair<int, int>> robots;
+        vector<pair<int, int>> robots, shelters;
         for(int i = 0; i < region.size(); ++i) {
             for(int j = 0; j < region[i].size(); ++j) {
                 if(region[i][j] == '@') {
                     robots.emplace_back(i, j);
+                } else if(region[i][j] == 'S') {
+                    shelters.emplace_back(i, j);
                 }
             }
         }
-        int steps = bfs_region(region, robots);
+        int steps = astar_region(region, robots, shelters);
         cout << steps << endl;
         ans *= steps;
     }
