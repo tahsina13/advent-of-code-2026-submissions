@@ -1,7 +1,6 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include <stack>
 #include <queue>
 #include <map>
 
@@ -71,10 +70,6 @@ int main() {
                     robots.emplace_back(i, j);
                 }
             }
-        }
-        if(robots.size() > 5) {
-            cout << "skipped\n";
-            continue;
         }
         int steps = bfs_region(region, robots);
         cout << steps << endl;
